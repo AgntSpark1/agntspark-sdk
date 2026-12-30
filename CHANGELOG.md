@@ -4,6 +4,16 @@ All notable changes to the AgntSpark Python SDK are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — 2026-09-15
+
+### Added
+- Private agents: `create(access=..., api_key=...)` can return the first `access_key`
+- `agents.update()` for `access` and per-caller `rate_limit_rpm`
+- Agent access keys: `create_access_key`, `list_access_keys`, `delete_access_key`
+- `agents.invoke()` / `invoke_async()` call `POST <agent url>/invoke` with only the access key
+- CLI: `invoke`, `access`, `keys create|list|revoke`
+- GitHub Actions release workflow for PyPI trusted publishing (package is not published yet)
+
 ## [1.2.0] — 2026-01-15
 
 ### Added

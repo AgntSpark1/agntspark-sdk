@@ -2,79 +2,61 @@
 """
 Example: Deploy multiple agents in parallel using asyncio.
 
-This script demonstrates the async API by deploying several agents
-concurrently — which is much faster than sequential deployment.
+This script demonstrates the async API by creating several agents
+concurrently. Account quotas still apply: Free allows 3 agents and
+3 running replicas in total.
 
 Run::
 
-    AGNTSPARK_API_KEY=sk-… python examples/multi_deploy.py
+    AGNTSPARK_API_KEY=agnt_… OPENAI_API_KEY=sk-… python examples/multi_deploy.py
 """
 
 from __future__ import annotations
 
 import asyncio
+import os
 import sys
 
 from agntspark import Client, DeployConfig, ResourceLimits
 from agntspark.exceptions import AgntSparkError
 
 
-# Configuration for each agent we want to deploy
+# Two agents × 1 replica fits the Free plan's 3-agent / 3-replica caps.
 AGENT_CONFIGS = [
     {
         "name": "research-agent",
-        "framework": "crewai",
-        "model": "claude-3-opus",
+        "model": "claude-3-5-sonnet-20241022",
         "system_prompt": "You are a research assistant that finds and summarises academic papers.",
-        "replicas": 1,
-    },
-    {
-        "name": "code-review-agent",
-        "framework": "autogen",
-        "model": "gpt-4o",
-        "system_prompt": "You are a senior code reviewer. Analyse pull requests and provide feedback.",
-        "replicas": 2,
-    },
-    {
-        "name": "data-extraction-agent",
-        "framework": "langchain",
-        "model": "gpt-4o-mini",
-        "system_prompt": "Extract structured data from unstructured text inputs.",
-        "replicas": 3,
+        "provider_env": "ANTHROPIC_API_KEY",
     },
     {
         "name": "summarisation-agent",
-        "framework": "custom",
-        "model": "llama-3-70b",
+        "model": "gpt-4o-mini",
         "system_prompt": "Summarise long documents into concise bullet points.",
-        "replicas": 2,
+        "provider_env": "OPENAI_API_KEY",
     },
 ]
 
 
 async def deploy_one(client: Client, config: dict) -> str:
-    """Deploy a single agent and return its ID."""
+    """Create and deploy a single agent and return its ID."""
     name = config["name"]
     try:
         deploy_config = DeployConfig(
-            replicas=config["replicas"],
-            resources=ResourceLimits(cpu=1.0, memory_mb=1024),
-            health_check_path="/health",
+            replicas=1,
+            resources=ResourceLimits(cpu=1.0, memory_mb=512),
         )
 
         agent = await client.agents.create_async(
             name=name,
-            framework=config["framework"],
             model=config["model"],
+            api_key=os.environ.get(config["provider_env"]),
             system_prompt=config["system_prompt"],
             deploy=deploy_config,
             tags=["batch-deploy"],
         )
 
-        print(f"  ✓ {name}: created → {agent.id}")
-
-        deployed = await client.agents.deploy_async(agent.id, config=deploy_config)
-        print(f"  ✓ {name}: deployed → status={deployed.status.value}")
+        print(f"  ✓ {name}: created → {agent.id} status={agent.status.value}")
         return agent.id
 
     except AgntSparkError as e:
@@ -86,11 +68,9 @@ async def main() -> None:
     print(f"Deploying {len(AGENT_CONFIGS)} agents in parallel…\n")
 
     async with Client() as client:
-        # Deploy all agents concurrently
         tasks = [deploy_one(client, cfg) for cfg in AGENT_CONFIGS]
         results = await asyncio.gather(*tasks)
 
-    # Summary
     successful = [r for r in results if r]
     failed = len(results) - len(successful)
 
