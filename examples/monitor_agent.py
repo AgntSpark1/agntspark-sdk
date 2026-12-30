@@ -7,7 +7,7 @@ which is useful for debugging or keeping an eye on production agents.
 
 Run::
 
-    AGNTSPARK_API_KEY=sk-… python examples/monitor_agent.py agt_abc123
+    AGNTSPARK_API_KEY=agnt_… python examples/monitor_agent.py agt_abc123
 """
 
 from __future__ import annotations

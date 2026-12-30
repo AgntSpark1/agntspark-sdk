@@ -7,7 +7,7 @@ as they happen — no polling required.
 
 Run::
 
-    AGNTSPARK_API_KEY=sk-… python examples/stream_logs.py agt_abc123
+    AGNTSPARK_API_KEY=agnt_… python examples/stream_logs.py agt_abc123
 """
 
 from __future__ import annotations

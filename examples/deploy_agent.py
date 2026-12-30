@@ -11,11 +11,12 @@ This script demonstrates the full lifecycle:
 
 Run::
 
-    AGNTSPARK_API_KEY=sk-… python examples/deploy_agent.py
+    AGNTSPARK_API_KEY=agnt_… OPENAI_API_KEY=sk-… python examples/deploy_agent.py
 """
 
 from __future__ import annotations
 
+import os
 import sys
 
 from agntspark import Client, DeployConfig, ResourceLimits
@@ -24,28 +25,19 @@ from agntspark import Client, DeployConfig, ResourceLimits
 def main() -> None:
     # 1. Initialise the client (reads AGNTSPARK_API_KEY from env)
     with Client() as client:
-        # 2. Define deployment configuration
+        # Stay within the Free-plan per-replica caps (1 vCPU, 1024 MB).
         deploy_config = DeployConfig(
-            replicas=2,
-            resources=ResourceLimits(
-                cpu=2.0,
-                memory_mb=2048,
-                gpu=1,
-                gpu_type="nvidia-a10g",
-            ),
+            replicas=1,
+            resources=ResourceLimits(cpu=1.0, memory_mb=512),
             health_check_path="/health",
-            auto_scale=True,
-            min_replicas=2,
-            max_replicas=10,
-            port=8080,
         )
 
-        # 3. Create the agent
+        # 3. Create the agent (private by default; first access_key is returned once)
         print("Creating agent…")
         agent = client.agents.create(
             name="support-bot-prod",
-            framework="langchain",
             model="gpt-4o",
+            api_key=os.environ.get("OPENAI_API_KEY"),
             system_prompt="You are a helpful customer support assistant.",
             deploy=deploy_config,
             tags=["production", "support"],
@@ -53,6 +45,8 @@ def main() -> None:
         )
         print(f"  ✓ Agent created: {agent.id}")
         print(f"    Status: {agent.status.value}")
+        if agent.access_key:
+            print("    Access key returned once; store it before leaving this process.")
 
         # 4. Deploy (create() with deploy= already deploys, but we can redeploy)
         if agent.status.value == "pending":
